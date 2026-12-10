@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Log in · StudyFlow AI</title>
+  <meta name="description" content="Log in to your StudyFlow AI account and get back to your study plan, focus timer and revision queue.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234f46e5'/%3E%3Cpath d='M20 38c4 4 20 4 24-4s-8-10-12-4-8 0-12-4' stroke='white' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: { 50: '#eef2ff', 100: '#e0e7ff', 200: '#c7d2fe', 400: '#818cf8', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca', 900: '#312e81' },
+            ink: '#0f172a'
+          },
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            display: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif']
+          },
+          boxShadow: { soft: '0 24px 60px -30px rgba(15, 23, 42, 0.35)' }
+        }
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body data-page="auth" class="min-h-screen bg-white text-slate-900 antialiased">
+
+  <main class="min-h-screen lg:grid lg:grid-cols-2">
+    <!-- Brand panel -->
+    <aside class="auth-bg relative hidden overflow-hidden p-10 text-white lg:flex lg:flex-col lg:justify-between xl:p-14">
+      <div class="auth-grid pointer-events-none absolute inset-0"></div>
+      <div class="pointer-events-none absolute -right-24 top-1/4 h-72 w-72 rounded-full bg-indigo-400/30 blur-3xl"></div>
+      <div class="pointer-events-none absolute -bottom-24 -left-16 h-80 w-80 rounded-full bg-sky-400/20 blur-3xl"></div>
+
+      <a href="{{ url_for('main.index') }}" class="relative flex items-center gap-2.5">
+        <span class="grid h-9 w-9 place-items-center rounded-xl bg-white/10 text-white ring-1 ring-white/20">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14c3 3 13 3 16-3s-5-7-8-3-5 0-8-3"/></svg>
+        </span>
+        <span class="font-display text-lg font-extrabold tracking-tight">StudyFlow AI</span>
+      </a>
+
+      <div class="relative max-w-md">
+        <span class="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1.5 text-[11px] font-semibold text-indigo-200">
+          <span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span>
+          Welcome back
+        </span>
+        <h1 class="mt-5 font-display text-4xl font-extrabold leading-tight tracking-tight xl:text-[2.75rem]">Your plan is waiting. Pick up where you left off.</h1>
+        <p class="mt-4 text-sm leading-relaxed text-indigo-200/80">Today's study blocks, your focus streak and the topics due for revision are all in one place.</p>
+
+        <div class="mt-9 space-y-3">
+          <div class="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.06] p-3.5 backdrop-blur">
+            <span class="grid h-9 w-9 place-items-center rounded-lg bg-emerald-400/15 text-emerald-300">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+            </span>
+            <div>
+              <p class="text-xs font-semibold">Plan regenerated around your exams</p>
+              <p class="text-[11px] text-indigo-200/70">Difficulty and urgency weighted automatically</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.06] p-3.5 backdrop-blur">
+            <span class="grid h-9 w-9 place-items-center rounded-lg bg-amber-400/15 text-amber-300">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>
+            </span>
+            <div>
+              <p class="text-xs font-semibold">25/5 Pomodoro, linked to real topics</p>
+              <p class="text-[11px] text-indigo-200/70">Focused minutes log themselves</p>
+            </div>
+          </div>
+          <div class="flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.06] p-3.5 backdrop-blur">
+            <span class="grid h-9 w-9 place-items-center rounded-lg bg-sky-400/15 text-sky-300">
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+            </span>
+            <div>
+              <p class="text-xs font-semibold">Revision reminders at 1, 3 and 7 days</p>
+              <p class="text-[11px] text-indigo-200/70">Spaced repetition without the spreadsheet</p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <p class="relative text-[11px] text-indigo-200/60">Built for students who are done with all-nighters.</p>
+    </aside>
+
+    <!-- Form panel -->
+    <section class="flex min-h-screen flex-col px-5 py-6 sm:px-10 lg:px-12 xl:px-20">
+      <div class="flex items-center justify-between">
+        <a href="{{ url_for('main.index') }}" class="flex items-center gap-2 lg:invisible">
+          <span class="grid h-8 w-8 place-items-center rounded-lg gradient-brand text-white">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 14c3 3 13 3 16-3s-5-7-8-3-5 0-8-3"/></svg>
+          </span>
+          <span class="font-display text-base font-extrabold">StudyFlow AI</span>
+        </a>
+        <a href="{{ url_for('main.register_page') }}" class="text-xs font-semibold text-slate-500 hover:text-brand-600">New here? <span class="text-brand-600">Create an account</span></a>
+      </div>
+
+      <div class="mx-auto flex w-full max-w-md flex-1 flex-col justify-center py-10">
+        <div class="animate-fade-up">
+          <span class="inline-flex items-center gap-2 rounded-full bg-brand-50 px-3 py-1 text-[11px] font-bold text-brand-700">
+            <span class="h-1.5 w-1.5 rounded-full bg-brand-500"></span>
+            Welcome back
+          </span>
+          <h2 class="mt-4 font-display text-3xl font-extrabold tracking-tight sm:text-4xl">Log in to StudyFlow</h2>
+          <p class="mt-2 text-sm text-slate-500">Pick up your plan, timer and revision queue where you left off.</p>
+
+          <form id="loginForm" class="mt-8 space-y-5" novalidate>
+            <div>
+              <label for="loginEmail" class="field-label">Email address</label>
+              <input id="loginEmail" name="email" type="email" autocomplete="email" class="field-input" placeholder="you@college.edu" required>
+              <p class="field-error" data-error-for="email"></p>
+            </div>
+
+            <div>
+              <div class="flex items-center justify-between">
+                <label for="loginPassword" class="field-label">Password</label>
+                <span class="text-[11px] font-medium text-slate-400">At least 8 characters</span>
+              </div>
+              <div class="relative">
+                <input id="loginPassword" name="password" type="password" autocomplete="current-password" class="field-input pr-12" placeholder="Enter your password" required>
+                <button type="button" class="absolute inset-y-0 right-2 my-auto grid h-8 w-8 place-items-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-600" data-toggle-password="loginPassword" aria-label="Show password">
+                  <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>
+                </button>
+              </div>
+              <p class="field-error" data-error-for="password"></p>
+            </div>
+
+            <div id="loginFormError" class="hidden rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs font-medium text-rose-700"></div>
+
+            <button type="submit" class="btn btn-primary w-full btn-lg">
+              <span class="btn-label">Log in</span>
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </button>
+          </form>
+
+          <div class="mt-6 rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-4">
+            <div class="flex items-start gap-3">
+              <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white text-brand-600 shadow-sm">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a5 5 0 0 0-5 5v2H6a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-9a2 2 0 0 0-2-2h-1V7a5 5 0 0 0-5-5Z"/><path d="M9 9V7a3 3 0 0 1 6 0v2"/></svg>
+              </span>
+              <div class="min-w-0 flex-1">
+                <p class="text-xs font-bold text-slate-700">Just exploring? Use the demo account.</p>
+                <p class="mt-0.5 text-[11px] text-slate-500"><span class="font-semibold">demo@studyflow.ai</span> · <span class="font-semibold">demo1234</span></p>
+                <button id="demoFillBtn" type="button" class="mt-2 text-[11px] font-bold text-brand-600 hover:text-brand-700">Fill demo credentials →</button>
+              </div>
+            </div>
+          </div>
+
+          <p class="mt-8 text-center text-xs text-slate-500">
+            Don't have an account?
+            <a href="{{ url_for('main.register_page') }}" class="font-bold text-brand-600 hover:text-brand-700">Create one free</a>
+          </p>
+        </div>
+      </div>
+
+      <p class="text-center text-[11px] text-slate-400">Protected by secure, hashed passwords and server-side sessions.</p>
+    </section>
+  </main>
+
+  <div id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

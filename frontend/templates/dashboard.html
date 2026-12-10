@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard · StudyFlow AI</title>
+  <meta name="description" content="Your StudyFlow AI dashboard: exam countdowns, syllabus progress, study plan, Pomodoro timer and spaced-repetition queue.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234f46e5'/%3E%3Cpath d='M20 38c4 4 20 4 24-4s-8-10-12-4-8 0-12-4' stroke='white' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: { 50: '#eef2ff', 100: '#e0e7ff', 200: '#c7d2fe', 400: '#818cf8', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca', 900: '#312e81' },
+            ink: '#0f172a'
+          },
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            display: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif']
+          },
+          boxShadow: { soft: '0 24px 60px -30px rgba(15, 23, 42, 0.35)' }
+        }
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body data-page="dashboard" class="bg-slate-50 text-slate-900 antialiased">
+
+  <div class="min-h-screen lg:flex">
+    <div id="sidebarBackdrop" class="sidebar-backdrop lg:hidden"></div>
+
+    <!-- Sidebar -->
+    <aside id="sidebar" class="sidebar flex w-64 shrink-0 flex-col border-r border-slate-200 bg-white lg:sticky lg:top-0 lg:h-screen">
+      <div class="flex h-16 items-center justify-between border-b border-slate-100 px-5">
+        <a href="{{ url_for('main.index') }}" class="flex items-center gap-2.5">
+          <span class="grid h-9 w-9 place-items-center rounded-xl gradient-brand text-white shadow-sm">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14c3 3 13 3 16-3s-5-7-8-3-5 0-8-3"/></svg>
+          </span>
+          <span class="font-display text-lg font-extrabold tracking-tight">StudyFlow <span class="text-brand-600">AI</span></span>
+        </a>
+        <button id="sidebarCloseBtn" class="icon-btn lg:hidden" aria-label="Close menu">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+
+      <nav class="flex-1 overflow-y-auto px-3 py-4" aria-label="Dashboard sections">
+        <p class="px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Workspace</p>
+        <div class="space-y-1">
+          <button type="button" class="nav-link active" data-view="overview">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+            Overview
+          </button>
+          <button type="button" class="nav-link" data-view="subjects">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+            Subjects
+          </button>
+          <button type="button" class="nav-link" data-view="schedule">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/><path d="M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01"/></svg>
+            Study Plan
+          </button>
+          <button type="button" class="nav-link" data-view="timer">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>
+            Focus Timer
+          </button>
+          <button type="button" class="nav-link" data-view="revisions">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/></svg>
+            Revisions
+            <span id="navRevisionBadge" class="nav-badge hidden">0</span>
+          </button>
+        </div>
+
+        <p class="mt-6 px-3 pb-2 text-[10px] font-bold uppercase tracking-[0.14em] text-slate-400">Account</p>
+        <div class="space-y-1">
+          <button type="button" class="nav-link" data-view="settings">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            Settings
+          </button>
+        </div>
+      </nav>
+
+      <div class="border-t border-slate-100 p-4">
+        <div class="rounded-xl bg-gradient-to-br from-indigo-50 to-violet-50 p-3.5">
+          <div class="flex items-center justify-between">
+            <p class="text-[11px] font-bold text-slate-700">Daily study target</p>
+            <span id="sidebarTargetText" class="text-[10px] font-semibold text-brand-700">4h / day</span>
+          </div>
+          <div class="progress-track mt-2 bg-white/80">
+            <div id="sidebarTargetBar" class="progress-fill gradient-brand" style="width: 0%"></div>
+          </div>
+          <p id="sidebarTargetHint" class="mt-1.5 text-[10px] text-slate-500">0m planned today</p>
+        </div>
+
+        <div class="mt-4 flex items-center gap-3">
+          <span id="sidebarAvatar" class="grid h-9 w-9 shrink-0 place-items-center rounded-full bg-slate-900 text-xs font-bold text-white">AS</span>
+          <div class="min-w-0 flex-1">
+            <p id="sidebarName" class="truncate text-xs font-bold text-slate-800">{{ user.name }}</p>
+            <p id="sidebarEmail" class="truncate text-[10px] text-slate-400">{{ user.email }}</p>
+          </div>
+          <button id="logoutBtn" class="icon-btn danger" aria-label="Log out" title="Log out">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5M21 12H9"/></svg>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <div class="min-w-0 flex-1">
+      <header class="sticky top-0 z-20 border-b border-slate-200/80 bg-white/85 backdrop-blur">
+        <div class="flex h-16 items-center gap-3 px-4 sm:px-6 lg:px-8">
+          <button id="sidebarOpenBtn" class="icon-btn lg:hidden" aria-label="Open menu">
+            <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+          </button>
+          <div class="min-w-0">
+            <h1 id="viewTitle" class="font-display text-base font-extrabold tracking-tight text-slate-900 sm:text-lg">Overview</h1>
+            <p id="viewSubtitle" class="hidden truncate text-[11px] text-slate-400 sm:block">Your study snapshot for today</p>
+          </div>
+          <div class="ml-auto flex items-center gap-2">
+            <span class="hidden rounded-lg border border-slate-200 bg-white px-2.5 py-1.5 text-[11px] font-semibold text-slate-500 md:inline-flex">
+              {{ today.strftime('%a, %d %b %Y') }}
+            </span>
+            <button type="button" class="btn btn-primary btn-sm" data-action="generate-plan">
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="4"/></svg>
+              <span class="hidden sm:inline">Generate plan</span>
+              <span class="sm:hidden">Plan</span>
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <main class="px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <!-- ================= OVERVIEW ================= -->
+        <section class="view-section active" data-section="overview">
+          <div class="flex flex-col gap-1 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <h2 id="overviewGreeting" class="font-display text-2xl font-extrabold tracking-tight">Welcome back, {{ user.name.split(' ')[0] }}</h2>
+              <p class="mt-1 text-sm text-slate-500">Here is where your semester stands right now.</p>
+            </div>
+            <button type="button" class="btn btn-secondary btn-sm mt-2 self-start sm:mt-0" data-view-target="schedule">
+              View full plan
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </button>
+          </div>
+
+          <div class="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <article class="metric-card p-5" style="--metric-glow: rgba(99,102,241,.16)">
+              <div class="flex items-start justify-between">
+                <span class="text-xs font-semibold text-slate-500">Next exam</span>
+                <span class="grid h-8 w-8 place-items-center rounded-lg bg-indigo-50 text-indigo-600">
+                  <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>
+                </span>
+              </div>
+              <p id="kpiExamValue" class="metric-value mt-3 font-display text-3xl font-extrabold text-slate-900">--</p>
+              <p id="kpiExamLabel" class="mt-1 truncate text-xs text-slate-500">No exams scheduled</p>
+            </article>
+
+            <article class="metric-card p-5" style="--metric-glow: rgba(16,185,129,.16)">
+              <div class="flex items-start justify-between">
+                <span class="text-xs font-semibold text-slate-500">Syllabus completion</span>
+                <span class="grid h-8 w-8 place-items-center rounded-lg bg-emerald-50 text-emerald-600">
+                  <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>
+                </span>
+              </div>
+              <p id="kpiCompletionValue" class="metric-value mt-3 font-display text-3xl font-extrabold text-slate-900">--</p>
+              <div class="progress-track mt-2"><div id="kpiCompletionBar" class="progress-fill bg-emerald-500" style="width: 0%"></div></div>
+              <p id="kpiCompletionLabel" class="mt-1.5 text-xs text-slate-500">0 of 0 topics completed</p>
+            </article>
+
+            <article class="metric-card p-5" style="--metric-glow: rgba(245,158,11,.16)">
+              <div class="flex items-start justify-between">
+                <span class="text-xs font-semibold text-slate-500">Weekly focus</span>
+                <span class="grid h-8 w-8 place-items-center rounded-lg bg-amber-50 text-amber-600">
+                  <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/></svg>
+                </span>
+              </div>
+              <p id="kpiWeeklyValue" class="metric-value mt-3 font-display text-3xl font-extrabold text-slate-900">--</p>
+              <p id="kpiWeeklyLabel" class="mt-1 text-xs text-slate-500">Across the last 7 days</p>
+            </article>
+
+            <article class="metric-card p-5" style="--metric-glow: rgba(244,63,94,.14)">
+              <div class="flex items-start justify-between">
+                <span class="text-xs font-semibold text-slate-500">Revision due today</span>
+                <span class="grid h-8 w-8 place-items-center rounded-lg bg-rose-50 text-rose-500">
+                  <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                </span>
+              </div>
+              <p id="kpiRevisionValue" class="metric-value mt-3 font-display text-3xl font-extrabold text-slate-900">--</p>
+              <p id="kpiRevisionLabel" class="mt-1 text-xs text-slate-500">Spaced repetition queue</p>
+            </article>
+          </div>
+
+          <div class="mt-5 grid gap-5 xl:grid-cols-[1.25fr_0.75fr]">
+            <div class="rounded-2xl border border-slate-200 bg-white p-5">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="font-display text-sm font-bold">Focus this week</h3>
+                  <p class="text-[11px] text-slate-400">Focused minutes per day</p>
+                </div>
+                <span class="soft-pill">Last 7 days</span>
+              </div>
+              <div class="chart-wrap mt-4">
+                <canvas id="weeklyChart" aria-label="Weekly focus minutes bar chart" role="img"></canvas>
+              </div>
+            </div>
+
+            <div class="rounded-2xl border border-slate-200 bg-white p-5">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="font-display text-sm font-bold">Hours per subject</h3>
+                  <p class="text-[11px] text-slate-400">All logged focus time</p>
+                </div>
+                <span class="soft-pill">Distribution</span>
+              </div>
+              <div class="chart-wrap mt-4">
+                <canvas id="subjectChart" aria-label="Study hours per subject doughnut chart" role="img"></canvas>
+              </div>
+            </div>
+          </div>
+
+          <div class="mt-5 grid gap-5 xl:grid-cols-[1.1fr_0.9fr]">
+            <div class="rounded-2xl border border-slate-200 bg-white p-5">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="font-display text-sm font-bold">Today's plan</h3>
+                  <p id="todayPlanCount" class="text-[11px] text-slate-400">No blocks scheduled yet</p>
+                </div>
+                <button type="button" class="text-[11px] font-bold text-brand-600 hover:text-brand-700" data-view-target="schedule">Open plan →</button>
+              </div>
+              <div id="todayPlanList" class="mt-4 space-y-2"></div>
+            </div>
+
+            <div class="rounded-2xl border border-slate-200 bg-white p-5">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="font-display text-sm font-bold">Due for revision</h3>
+                  <p id="overviewRevisionsCount" class="text-[11px] text-slate-400">Spaced repetition queue</p>
+                </div>
+                <button type="button" class="text-[11px] font-bold text-brand-600 hover:text-brand-700" data-view-target="revisions">Open queue →</button>
+              </div>
+              <div id="overviewRevisions" class="mt-4 space-y-2"></div>
+            </div>
+          </div>
+
+          <div class="mt-5 rounded-2xl border border-slate-200 bg-white p-5">
+            <div class="flex items-center justify-between">
+              <h3 class="font-display text-sm font-bold">Subject snapshot</h3>
+              <button type="button" class="text-[11px] font-bold text-brand-600 hover:text-brand-700" data-view-target="subjects">Manage subjects →</button>
+            </div>
+            <div id="overviewSubjects" class="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4"></div>
+          </div>
+        </section>
+
+        <!-- ================= SUBJECTS ================= -->
+        <section class="view-section" data-section="subjects">
+          <div class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 class="font-display text-2xl font-extrabold tracking-tight">Subjects & syllabus</h2>
+              <p class="mt-1 text-sm text-slate-500">Every subject, every topic, one source of truth.</p>
+            </div>
+            <button id="addSubjectBtn" type="button" class="btn btn-primary btn-sm">
+              <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>
+              Add subject
+            </button>
+          </div>
+
+          <div id="subjectsGrid" class="mt-5 grid gap-5 xl:grid-cols-2"></div>
+        </section>
+
+        <!-- ================= SCHEDULE ================= -->
+        <section class="view-section" data-section="schedule">
+          <div class="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 class="font-display text-2xl font-extrabold tracking-tight">Your study plan</h2>
+              <p class="mt-1 text-sm text-slate-500">Weighted by difficulty and exam urgency, capped by your daily target.</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+              <button id="rescheduleBtn" type="button" class="btn btn-secondary btn-sm">
+                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                Reschedule missed
+              </button>
+              <button id="generatePlanBtn" type="button" class="btn btn-primary btn-sm">
+                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="4"/></svg>
+                Generate plan
+              </button>
+            </div>
+          </div>
+
+          <div id="scheduleSummary" class="mt-5 grid gap-3 sm:grid-cols-3"></div>
+          <div id="scheduleList" class="mt-5 space-y-4"></div>
+        </section>
+
+        <!-- ================= TIMER ================= -->
+        <section class="view-section" data-section="timer">
+          <div>
+            <h2 class="font-display text-2xl font-extrabold tracking-tight">Focus timer</h2>
+            <p class="mt-1 text-sm text-slate-500">A 25/5 Pomodoro tied to a real topic. Completed sessions log themselves.</p>
+          </div>
+
+          <div class="mt-5 grid gap-5 xl:grid-cols-[1.1fr_0.9fr]">
+            <div class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-7">
+              <div class="flex items-center justify-center gap-1 rounded-xl bg-slate-100 p-1 sm:mx-auto sm:max-w-xs">
+                <button id="timerModeFocus" type="button" class="btn btn-sm flex-1 bg-white shadow-sm text-slate-900">Focus · 25m</button>
+                <button id="timerModeBreak" type="button" class="btn btn-sm flex-1 text-slate-500">Break · 5m</button>
+              </div>
+
+              <div id="timerRingWrap" class="relative mx-auto mt-7 grid h-64 w-64 place-items-center sm:h-72 sm:w-72">
+                <svg class="timer-ring h-full w-full" viewBox="0 0 320 320" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="timerGradient" x1="0" y1="0" x2="1" y2="1">
+                      <stop offset="0%" stop-color="#6366f1"/>
+                      <stop offset="100%" stop-color="#8b5cf6"/>
+                    </linearGradient>
+                  </defs>
+                  <circle class="ring-track" cx="160" cy="160" r="140" fill="none" stroke-width="14"/>
+                  <circle id="timerRingProgress" class="ring-progress" cx="160" cy="160" r="140" fill="none" stroke-width="14" stroke-dasharray="879.65" stroke-dashoffset="0"/>
+                </svg>
+                <div class="absolute text-center">
+                  <p id="timerDisplay" class="timer-display font-display text-6xl font-extrabold text-slate-900 sm:text-7xl">25:00</p>
+                  <p id="timerStateLabel" class="mt-1 text-xs font-semibold text-slate-400">Ready to focus</p>
+                  <div class="mt-2 flex items-center justify-center gap-1.5">
+                    <span class="pulse-dot"></span>
+                    <span id="timerModeLabel" class="text-[10px] font-bold uppercase tracking-wider text-brand-600">Pomodoro 1</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mt-6 flex justify-center gap-2">
+                <button id="timerStartBtn" type="button" class="btn btn-primary min-w-[8rem]">Start focus</button>
+                <button id="timerPauseBtn" type="button" class="btn btn-secondary hidden">Pause</button>
+                <button id="timerResetBtn" type="button" class="btn btn-ghost">Reset</button>
+              </div>
+            </div>
+
+            <div class="space-y-5">
+              <div class="rounded-2xl border border-slate-200 bg-white p-5">
+                <h3 class="font-display text-sm font-bold">What are you focusing on?</h3>
+                <p class="mt-1 text-[11px] text-slate-400">Link this session to a syllabus topic so your progress updates.</p>
+                <select id="timerTopic" class="field-input mt-3">
+                  <option value="">Select a topic…</option>
+                </select>
+                <p id="timerTopicHint" class="mt-2 text-[11px] text-slate-400">No topics available yet. Add a subject and topic first.</p>
+              </div>
+
+              <div class="rounded-2xl border border-slate-200 bg-white p-5">
+                <div class="flex items-center justify-between">
+                  <h3 class="font-display text-sm font-bold">Today's focus</h3>
+                  <span class="soft-pill">Auto-logged</span>
+                </div>
+                <div class="mt-4 grid grid-cols-2 gap-3">
+                  <div class="rounded-xl bg-slate-50 p-3.5">
+                    <p id="timerTodayMinutes" class="font-display text-2xl font-extrabold text-slate-900">0m</p>
+                    <p class="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Focused</p>
+                  </div>
+                  <div class="rounded-xl bg-slate-50 p-3.5">
+                    <p id="timerTodaySessions" class="font-display text-2xl font-extrabold text-slate-900">0</p>
+                    <p class="mt-0.5 text-[10px] font-semibold uppercase tracking-wide text-slate-400">Sessions</p>
+                  </div>
+                </div>
+                <div id="timerRecent" class="mt-4 space-y-2"></div>
+              </div>
+
+              <div class="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-5">
+                <div class="flex gap-3">
+                  <span class="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-white text-brand-600 shadow-sm">
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.2 1 2V18h6v-1.3c0-.8.4-1.5 1-2A7 7 0 0 0 12 2z"/></svg>
+                  </span>
+                  <div>
+                    <p class="text-xs font-bold text-slate-800">Deep work tip</p>
+                    <p class="mt-1 text-[11px] leading-relaxed text-slate-600">Put your phone in another room, close everything except the topic you selected, and let the 25 minutes do the rest.</p>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= REVISIONS ================= -->
+        <section class="view-section" data-section="revisions">
+          <div>
+            <h2 class="font-display text-2xl font-extrabold tracking-tight">Revision queue</h2>
+            <p class="mt-1 text-sm text-slate-500">Topics return after 1, 3 and 7 days so knowledge actually sticks.</p>
+          </div>
+
+          <div class="mt-5 grid gap-5 xl:grid-cols-2">
+            <div class="rounded-2xl border border-rose-100 bg-white p-5">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="font-display text-sm font-bold">Due now</h3>
+                  <p class="text-[11px] text-slate-400">Overdue and due today</p>
+                </div>
+                <span id="revisionsDueCount" class="rounded-full bg-rose-50 px-2.5 py-1 text-[10px] font-bold text-rose-600">0 due</span>
+              </div>
+              <div id="revisionsDueList" class="mt-4 space-y-2.5"></div>
+            </div>
+
+            <div class="rounded-2xl border border-slate-200 bg-white p-5">
+              <div class="flex items-center justify-between">
+                <div>
+                  <h3 class="font-display text-sm font-bold">Upcoming</h3>
+                  <p class="text-[11px] text-slate-400">Scheduled in the next days</p>
+                </div>
+                <span id="revisionsUpcomingCount" class="soft-pill">0 upcoming</span>
+              </div>
+              <div id="revisionsUpcomingList" class="mt-4 space-y-2.5"></div>
+            </div>
+          </div>
+
+          <div class="mt-5 rounded-2xl border border-slate-200 bg-white p-5">
+            <h3 class="font-display text-sm font-bold">How the 1 · 3 · 7 rhythm works</h3>
+            <div class="mt-4 grid gap-4 sm:grid-cols-3">
+              <div class="rounded-xl bg-slate-50 p-4">
+                <p class="font-display text-lg font-extrabold text-brand-600">Day 1</p>
+                <p class="mt-1 text-xs leading-relaxed text-slate-500">A first quick recall while the material is still fresh. Short, active review beats re-reading.</p>
+              </div>
+              <div class="rounded-xl bg-slate-50 p-4">
+                <p class="font-display text-lg font-extrabold text-violet-600">Day 3</p>
+                <p class="mt-1 text-xs leading-relaxed text-slate-500">The forgetting curve starts to bite. A second pass moves the topic into medium-term memory.</p>
+              </div>
+              <div class="rounded-xl bg-slate-50 p-4">
+                <p class="font-display text-lg font-extrabold text-sky-600">Day 7</p>
+                <p class="mt-1 text-xs leading-relaxed text-slate-500">One week later, a final check locks in long-term retention before the next exam cycle.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ================= SETTINGS ================= -->
+        <section class="view-section" data-section="settings">
+          <div>
+            <h2 class="font-display text-2xl font-extrabold tracking-tight">Profile & settings</h2>
+            <p class="mt-1 text-sm text-slate-500">Tune your identity and the daily capacity your plan is built around.</p>
+          </div>
+
+          <div class="mt-5 grid gap-5 xl:grid-cols-[1.1fr_0.9fr]">
+            <form id="settingsForm" class="rounded-2xl border border-slate-200 bg-white p-5 sm:p-6" novalidate>
+              <div class="flex items-center gap-4">
+                <span id="settingsAvatar" class="grid h-14 w-14 place-items-center rounded-2xl gradient-brand text-lg font-extrabold text-white">AS</span>
+                <div>
+                  <h3 class="font-display text-sm font-bold">Your profile</h3>
+                  <p id="settingsJoined" class="text-[11px] text-slate-400">Member since today</p>
+                </div>
+              </div>
+
+              <div class="mt-6 grid gap-4 sm:grid-cols-2">
+                <div>
+                  <label for="settingsName" class="field-label">Full name</label>
+                  <input id="settingsName" name="name" type="text" class="field-input" required>
+                  <p class="field-error" data-error-for="name"></p>
+                </div>
+                <div>
+                  <label for="settingsEmail" class="field-label">Email address</label>
+                  <input id="settingsEmail" name="email" type="email" class="field-input" disabled>
+                  <p class="mt-1 text-[10px] text-slate-400">Email cannot be changed in this version.</p>
+                </div>
+              </div>
+
+              <div class="mt-4">
+                <label for="settingsDailyTarget" class="field-label">Daily study target (hours)</label>
+                <div class="flex items-center gap-3">
+                  <input id="settingsDailyTarget" name="daily_target_hours" type="number" min="1" max="16" step="0.5" class="field-input max-w-[9rem]" required>
+                  <span class="text-xs text-slate-400">1 – 16 hours</span>
+                </div>
+                <p class="field-error" data-error-for="daily_target_hours"></p>
+                <p class="mt-1 text-[11px] leading-relaxed text-slate-400">The schedule generator never plans more than this per day. Be honest, not heroic.</p>
+              </div>
+
+              <div class="mt-6 flex items-center justify-between border-t border-slate-100 pt-5">
+                <p id="settingsSavedHint" class="text-[11px] text-slate-400">Changes apply to future generated plans.</p>
+                <button type="submit" class="btn btn-primary btn-sm">Save changes</button>
+              </div>
+            </form>
+
+            <div class="space-y-5">
+              <div class="rounded-2xl border border-slate-200 bg-white p-5">
+                <h3 class="font-display text-sm font-bold">Your account</h3>
+                <dl class="mt-4 space-y-3 text-xs">
+                  <div class="flex items-center justify-between gap-4">
+                    <dt class="text-slate-400">Account type</dt>
+                    <dd class="font-semibold text-slate-700">Student · Free</dd>
+                  </div>
+                  <div class="flex items-center justify-between gap-4">
+                    <dt class="text-slate-400">Data storage</dt>
+                    <dd class="font-semibold text-slate-700">Local SQLite</dd>
+                  </div>
+                  <div class="flex items-center justify-between gap-4">
+                    <dt class="text-slate-400">Session length</dt>
+                    <dd class="font-semibold text-slate-700">7 days</dd>
+                  </div>
+                  <div class="flex items-center justify-between gap-4">
+                    <dt class="text-slate-400">Password</dt>
+                    <dd class="font-semibold text-slate-700">Hashed with Werkzeug</dd>
+                  </div>
+                </dl>
+              </div>
+
+              <div class="rounded-2xl border border-slate-200 bg-white p-5">
+                <h3 class="font-display text-sm font-bold">Session</h3>
+                <p class="mt-1 text-[11px] leading-relaxed text-slate-500">Logging out clears your server-side session on this device.</p>
+                <button id="logoutBtnSettings" type="button" class="btn btn-danger btn-sm mt-3">Log out</button>
+              </div>
+
+              <div class="rounded-2xl border border-indigo-100 bg-indigo-50/60 p-5">
+                <h3 class="font-display text-sm font-bold text-slate-800">A calmer way to study</h3>
+                <p class="mt-1 text-[11px] leading-relaxed text-slate-600">Your plan is a tool, not a judge. If a day goes sideways, open the Study Plan and hit "Reschedule missed" instead of starting over.</p>
+              </div>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Subject modal -->
+  <div id="subjectModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="subjectModalTitle">
+    <div class="modal-backdrop" data-close-modal="subjectModal"></div>
+    <div class="modal-panel max-w-lg p-6">
+      <div class="flex items-start justify-between">
+        <div>
+          <h3 id="subjectModalTitle" class="font-display text-lg font-extrabold">Add subject</h3>
+          <p class="mt-0.5 text-xs text-slate-400">Exam date, target grade and a color to spot it instantly.</p>
+        </div>
+        <button type="button" class="icon-btn" data-close-modal="subjectModal" aria-label="Close">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+
+      <form id="subjectForm" class="mt-5 space-y-4" novalidate>
+        <input type="hidden" id="subjectId">
+        <div>
+          <label for="subjectName" class="field-label">Subject name</label>
+          <input id="subjectName" name="name" type="text" class="field-input" placeholder="e.g. Operating Systems" required>
+          <p class="field-error" data-error-for="name"></p>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label for="subjectExamDate" class="field-label">Exam date</label>
+            <input id="subjectExamDate" name="exam_date" type="date" class="field-input" required>
+            <p class="field-error" data-error-for="exam_date"></p>
+          </div>
+          <div>
+            <label for="subjectGrade" class="field-label">Target grade</label>
+            <input id="subjectGrade" name="target_grade" type="text" class="field-input" placeholder="A" maxlength="20">
+            <p class="field-error" data-error-for="target_grade"></p>
+          </div>
+        </div>
+        <div>
+          <label for="subjectColor" class="field-label">Color tag</label>
+          <div class="flex items-center gap-2">
+            <input id="subjectColor" name="color" type="color" value="#6366F1" class="h-10 w-14 cursor-pointer rounded-lg border border-slate-200 bg-white p-1">
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" class="h-7 w-7 rounded-full ring-2 ring-offset-2 ring-transparent" style="background:#6366F1" data-color="#6366F1" aria-label="Indigo"></button>
+              <button type="button" class="h-7 w-7 rounded-full ring-2 ring-offset-2 ring-transparent" style="background:#10B981" data-color="#10B981" aria-label="Emerald"></button>
+              <button type="button" class="h-7 w-7 rounded-full ring-2 ring-offset-2 ring-transparent" style="background:#F59E0B" data-color="#F59E0B" aria-label="Amber"></button>
+              <button type="button" class="h-7 w-7 rounded-full ring-2 ring-offset-2 ring-transparent" style="background:#F43F5E" data-color="#F43F5E" aria-label="Rose"></button>
+              <button type="button" class="h-7 w-7 rounded-full ring-2 ring-offset-2 ring-transparent" style="background:#0EA5E9" data-color="#0EA5E9" aria-label="Sky"></button>
+              <button type="button" class="h-7 w-7 rounded-full ring-2 ring-offset-2 ring-transparent" style="background:#8B5CF6" data-color="#8B5CF6" aria-label="Violet"></button>
+            </div>
+          </div>
+          <p class="field-error" data-error-for="color"></p>
+        </div>
+
+        <div class="flex justify-end gap-2 border-t border-slate-100 pt-4">
+          <button type="button" class="btn btn-ghost btn-sm" data-close-modal="subjectModal">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-sm">Save subject</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Topic modal -->
+  <div id="topicModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="topicModalTitle">
+    <div class="modal-backdrop" data-close-modal="topicModal"></div>
+    <div class="modal-panel max-w-lg p-6">
+      <div class="flex items-start justify-between">
+        <div>
+          <h3 id="topicModalTitle" class="font-display text-lg font-extrabold">Add topic</h3>
+          <p id="topicModalSubject" class="mt-0.5 text-xs text-slate-400">Build out the syllabus for this subject.</p>
+        </div>
+        <button type="button" class="icon-btn" data-close-modal="topicModal" aria-label="Close">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+
+      <form id="topicForm" class="mt-5 space-y-4" novalidate>
+        <input type="hidden" id="topicId">
+        <input type="hidden" id="topicSubjectId">
+        <div>
+          <label for="topicTitle" class="field-label">Topic title</label>
+          <input id="topicTitle" name="title" type="text" class="field-input" placeholder="e.g. Deadlocks" required>
+          <p class="field-error" data-error-for="title"></p>
+        </div>
+        <div class="grid gap-4 sm:grid-cols-2">
+          <div>
+            <label for="topicHours" class="field-label">Estimated hours</label>
+            <input id="topicHours" name="estimated_hours" type="number" min="0.25" max="200" step="0.25" value="2" class="field-input" required>
+            <p class="field-error" data-error-for="estimated_hours"></p>
+          </div>
+          <div>
+            <label for="topicDifficulty" class="field-label">Difficulty</label>
+            <select id="topicDifficulty" name="difficulty" class="field-input">
+              <option value="Easy">Easy</option>
+              <option value="Medium" selected>Medium</option>
+              <option value="Hard">Hard</option>
+            </select>
+            <p class="field-error" data-error-for="difficulty"></p>
+          </div>
+        </div>
+        <div>
+          <label for="topicStatus" class="field-label">Status</label>
+          <select id="topicStatus" name="status" class="field-input">
+            <option value="Pending">Pending</option>
+            <option value="In Progress">In Progress</option>
+            <option value="Completed">Completed</option>
+          </select>
+          <p class="mt-1 text-[10px] text-slate-400">Marking a topic completed schedules revisions at 1, 3 and 7 days.</p>
+          <p class="field-error" data-error-for="status"></p>
+        </div>
+
+        <div class="flex justify-end gap-2 border-t border-slate-100 pt-4">
+          <button type="button" class="btn btn-ghost btn-sm" data-close-modal="topicModal">Cancel</button>
+          <button type="submit" class="btn btn-primary btn-sm">Save topic</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirm modal -->
+  <div id="confirmModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+    <div class="modal-backdrop" data-close-modal="confirmModal"></div>
+    <div class="modal-panel max-w-sm p-6">
+      <div class="flex items-start gap-3">
+        <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-rose-50 text-rose-500">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+        </span>
+        <div>
+          <h3 id="confirmTitle" class="font-display text-base font-extrabold">Delete this item?</h3>
+          <p id="confirmMessage" class="mt-1 text-xs leading-relaxed text-slate-500">This action cannot be undone.</p>
+        </div>
+      </div>
+      <div class="mt-5 flex justify-end gap-2">
+        <button id="confirmCancel" type="button" class="btn btn-ghost btn-sm">Cancel</button>
+        <button id="confirmOk" type="button" class="btn btn-danger btn-sm">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>

@@ -1,0 +1,589 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StudyFlow AI — Your Smart Study Planner</title>
+  <meta name="description" content="StudyFlow AI turns your syllabus into a day-by-day study plan, tracks focus with a Pomodoro timer, and schedules spaced-repetition revisions so you never cram again.">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%234f46e5'/%3E%3Cpath d='M20 38c4 4 20 4 24-4s-8-10-12-4-8 0-12-4' stroke='white' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            brand: { 50: '#eef2ff', 100: '#e0e7ff', 200: '#c7d2fe', 400: '#818cf8', 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca', 900: '#312e81' },
+            ink: '#0f172a'
+          },
+          fontFamily: {
+            sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+            display: ['"Plus Jakarta Sans"', 'Inter', 'sans-serif']
+          },
+          boxShadow: {
+            soft: '0 24px 60px -30px rgba(15, 23, 42, 0.35)',
+            glow: '0 20px 50px -20px rgba(79, 70, 229, 0.55)'
+          }
+        }
+      }
+    }
+  </script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body data-page="landing" class="bg-white text-slate-900 antialiased">
+
+  <!-- Navigation -->
+  <header class="fixed inset-x-0 top-0 z-40 glass-nav border-b border-slate-200/60">
+    <nav class="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 sm:px-6 lg:px-8" aria-label="Main navigation">
+      <a href="{{ url_for('main.index') }}" class="flex items-center gap-2.5">
+        <span class="grid h-9 w-9 place-items-center rounded-xl gradient-brand text-white shadow-glow">
+          <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 14c3 3 13 3 16-3s-5-7-8-3-5 0-8-3"/></svg>
+        </span>
+        <span class="font-display text-lg font-extrabold tracking-tight">StudyFlow <span class="text-brand-600">AI</span></span>
+      </a>
+
+      <div class="hidden items-center gap-8 md:flex">
+        <a href="#features" class="text-sm font-medium text-slate-600 transition hover:text-brand-700">Features</a>
+        <a href="#how-it-works" class="text-sm font-medium text-slate-600 transition hover:text-brand-700">How it works</a>
+        <a href="#focus" class="text-sm font-medium text-slate-600 transition hover:text-brand-700">Focus timer</a>
+        <a href="#revision" class="text-sm font-medium text-slate-600 transition hover:text-brand-700">Revision</a>
+      </div>
+
+      <div class="hidden items-center gap-3 md:flex">
+        {% if user %}
+          <a href="{{ url_for('main.dashboard_page') }}" class="btn btn-primary btn-sm">Open dashboard</a>
+        {% else %}
+          <a href="{{ url_for('main.login_page') }}" class="btn btn-ghost btn-sm">Log in</a>
+          <a href="{{ url_for('main.register_page') }}" class="btn btn-primary btn-sm">Get started free</a>
+        {% endif %}
+      </div>
+
+      <button id="landingMenuBtn" class="icon-btn md:hidden" aria-label="Open menu" aria-expanded="false" aria-controls="landingMenu">
+        <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+    </nav>
+
+    <div id="landingMenu" class="hidden border-t border-slate-200 bg-white px-5 pb-5 pt-3 md:hidden">
+      <div class="flex flex-col gap-1">
+        <a href="#features" class="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50">Features</a>
+        <a href="#how-it-works" class="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50">How it works</a>
+        <a href="#focus" class="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50">Focus timer</a>
+        <a href="#revision" class="rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 hover:bg-slate-50">Revision</a>
+        <div class="mt-3 flex gap-3">
+          {% if user %}
+            <a href="{{ url_for('main.dashboard_page') }}" class="btn btn-primary flex-1">Open dashboard</a>
+          {% else %}
+            <a href="{{ url_for('main.login_page') }}" class="btn btn-secondary flex-1">Log in</a>
+            <a href="{{ url_for('main.register_page') }}" class="btn btn-primary flex-1">Get started</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <!-- Hero -->
+    <section class="relative overflow-hidden pb-20 pt-32 sm:pt-36 lg:pb-28">
+      <div class="hero-grid absolute inset-0"></div>
+      <div class="hero-blob -left-24 top-20 h-72 w-72 bg-indigo-300"></div>
+      <div class="hero-blob right-0 top-48 h-80 w-80 bg-sky-200"></div>
+
+      <div class="relative mx-auto grid max-w-7xl items-center gap-14 px-5 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10 lg:px-8">
+        <div class="animate-fade-up">
+          <span class="inline-flex items-center gap-2 rounded-full border border-brand-200 bg-white/70 px-3.5 py-1.5 text-xs font-semibold text-brand-700 shadow-sm backdrop-blur">
+            <span class="pulse-dot"></span>
+            AI-powered planning for real exam pressure
+          </span>
+          <h1 class="mt-6 max-w-2xl font-display text-4xl font-extrabold leading-[1.08] text-balance sm:text-5xl lg:text-6xl">
+            Stop cramming.<br class="hidden sm:block">
+            Start <span class="gradient-text">flowing.</span>
+          </h1>
+          <p class="mt-6 max-w-xl text-base leading-relaxed text-slate-600 sm:text-lg">
+            StudyFlow AI turns your messy syllabus into a calm, day-by-day plan. It weighs topic difficulty against exam dates, protects you from overload, and brings topics back for revision exactly when your memory needs them.
+          </p>
+          <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+            <a href="{{ url_for('main.register_page') }}" class="btn btn-primary btn-lg">
+              Build my study plan
+              <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+            </a>
+            <a href="{{ url_for('main.login_page') }}" class="btn btn-secondary btn-lg">
+              <svg class="h-4 w-4 text-brand-600" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8l5 4-5 4z" fill="currentColor" stroke="none"/></svg>
+              Explore the demo
+            </a>
+          </div>
+          <div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-3 text-xs font-medium text-slate-500">
+            <span class="flex items-center gap-1.5"><svg class="h-4 w-4 text-emerald-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> No credit card</span>
+            <span class="flex items-center gap-1.5"><svg class="h-4 w-4 text-emerald-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Demo data included</span>
+            <span class="flex items-center gap-1.5"><svg class="h-4 w-4 text-emerald-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg> Works on any device</span>
+          </div>
+        </div>
+
+        <!-- Product preview -->
+        <div class="relative mx-auto w-full max-w-lg animate-fade-up delay-200 lg:max-w-none">
+          <div class="absolute -inset-4 rounded-[2rem] bg-gradient-to-tr from-indigo-200/60 via-violet-100/40 to-sky-200/60 blur-2xl"></div>
+          <div class="relative overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-soft">
+            <div class="flex items-center justify-between border-b border-slate-100 bg-slate-50/80 px-4 py-3">
+              <div class="flex items-center gap-1.5">
+                <span class="h-2.5 w-2.5 rounded-full bg-rose-400"></span>
+                <span class="h-2.5 w-2.5 rounded-full bg-amber-400"></span>
+                <span class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span>
+              </div>
+              <span class="rounded-md bg-white px-2.5 py-1 text-[10px] font-medium text-slate-400 ring-1 ring-slate-200">app.studyflow.ai</span>
+              <span class="w-12"></span>
+            </div>
+
+            <div class="p-4 sm:p-5">
+              <div class="flex items-center justify-between">
+                <div>
+                  <p class="text-[11px] font-medium text-slate-400">Monday, 7 December</p>
+                  <p class="font-display text-lg font-bold text-slate-900">Good evening, Aarav</p>
+                </div>
+                <div class="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-xs font-bold text-white">AS</div>
+              </div>
+
+              <div class="mt-4 grid grid-cols-3 gap-2.5">
+                <div class="rounded-xl bg-indigo-50 p-2.5">
+                  <p class="text-[9px] font-semibold uppercase tracking-wide text-indigo-500">Focus today</p>
+                  <p class="mt-1 font-display text-lg font-extrabold text-indigo-900">1h 45m</p>
+                  <div class="mt-1.5 h-1 rounded-full bg-indigo-100"><div class="h-1 w-2/3 rounded-full bg-indigo-500"></div></div>
+                </div>
+                <div class="rounded-xl bg-emerald-50 p-2.5">
+                  <p class="text-[9px] font-semibold uppercase tracking-wide text-emerald-600">Syllabus</p>
+                  <p class="mt-1 font-display text-lg font-extrabold text-emerald-900">42%</p>
+                  <div class="mt-1.5 h-1 rounded-full bg-emerald-100"><div class="h-1 w-[42%] rounded-full bg-emerald-500"></div></div>
+                </div>
+                <div class="rounded-xl bg-amber-50 p-2.5">
+                  <p class="text-[9px] font-semibold uppercase tracking-wide text-amber-600">Next exam</p>
+                  <p class="mt-1 font-display text-lg font-extrabold text-amber-900">5 days</p>
+                  <p class="mt-0.5 truncate text-[9px] font-medium text-amber-700">Operating Systems</p>
+                </div>
+              </div>
+
+              <div class="mt-4 rounded-xl border border-slate-100 p-3.5">
+                <div class="flex items-center justify-between">
+                  <p class="text-xs font-bold text-slate-800">Today's plan</p>
+                  <span class="rounded-full bg-indigo-50 px-2 py-0.5 text-[9px] font-bold text-indigo-600">3h 10m planned</span>
+                </div>
+                <div class="mt-2.5 space-y-2">
+                  <div class="flex items-center gap-2.5 rounded-lg bg-slate-50/80 px-2.5 py-2">
+                    <span class="grid h-5 w-5 place-items-center rounded-md bg-indigo-100 text-indigo-600"><svg class="h-3 w-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6 9 17l-5-5"/></svg></span>
+                    <div class="min-w-0 flex-1">
+                      <p class="truncate text-[11px] font-semibold text-slate-700">Trees & Binary Search Trees</p>
+                      <p class="text-[9px] text-slate-400">Data Structures · Hard</p>
+                    </div>
+                    <span class="text-[9px] font-bold text-slate-500">50m</span>
+                  </div>
+                  <div class="flex items-center gap-2.5 rounded-lg px-2.5 py-2">
+                    <span class="h-5 w-5 rounded-md border-2 border-slate-200"></span>
+                    <div class="min-w-0 flex-1">
+                      <p class="truncate text-[11px] font-semibold text-slate-700">Process Scheduling</p>
+                      <p class="text-[9px] text-slate-400">Operating Systems · Medium</p>
+                    </div>
+                    <span class="text-[9px] font-bold text-slate-500">45m</span>
+                  </div>
+                  <div class="flex items-center gap-2.5 rounded-lg px-2.5 py-2">
+                    <span class="h-5 w-5 rounded-md border-2 border-slate-200"></span>
+                    <div class="min-w-0 flex-1">
+                      <p class="truncate text-[11px] font-semibold text-slate-700">SQL Joins & Subqueries</p>
+                      <p class="text-[9px] text-slate-400">DBMS · Medium</p>
+                    </div>
+                    <span class="text-[9px] font-bold text-slate-500">40m</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="mt-3 flex gap-3">
+                <div class="flex-1 rounded-xl bg-slate-900 p-3 text-white">
+                  <div class="flex items-center justify-between">
+                    <p class="text-[9px] font-semibold uppercase tracking-wider text-slate-400">Focus timer</p>
+                    <span class="flex items-center gap-1 text-[9px] font-medium text-emerald-400"><span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span> running</span>
+                  </div>
+                  <p class="mt-1.5 font-display text-2xl font-extrabold tracking-tight">24:36</p>
+                  <p class="text-[9px] text-slate-400">Trees & BST · Pomodoro 1</p>
+                </div>
+                <div class="w-[38%] rounded-xl bg-gradient-to-br from-violet-500 to-indigo-600 p-3 text-white">
+                  <p class="text-[9px] font-semibold uppercase tracking-wider text-white/70">Revision due</p>
+                  <p class="mt-1.5 font-display text-2xl font-extrabold">2</p>
+                  <p class="text-[9px] text-white/75">Spaced repetition</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="animate-float absolute -left-3 bottom-20 hidden rounded-xl border border-slate-200 bg-white px-3.5 py-2.5 shadow-soft sm:block">
+            <div class="flex items-center gap-2">
+              <span class="grid h-8 w-8 place-items-center rounded-lg bg-emerald-100 text-emerald-600">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M3 17l5-5 4 3 6-7 3 3"/></svg>
+              </span>
+              <div>
+                <p class="text-[10px] font-semibold text-slate-500">Weekly focus</p>
+                <p class="text-sm font-extrabold text-slate-900">+18% vs last week</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="relative mx-auto mt-16 max-w-7xl px-5 sm:px-6 lg:px-8">
+        <div class="grid grid-cols-2 gap-4 rounded-2xl border border-slate-200 bg-white/70 p-5 backdrop-blur sm:grid-cols-4 sm:p-6">
+          <div class="text-center sm:text-left">
+            <p class="font-display text-2xl font-extrabold text-slate-900">5-in-1</p>
+            <p class="mt-0.5 text-xs font-medium text-slate-500">Planner, timer, tracker</p>
+          </div>
+          <div class="text-center sm:text-left">
+            <p class="font-display text-2xl font-extrabold text-slate-900">1 · 3 · 7</p>
+            <p class="mt-0.5 text-xs font-medium text-slate-500">Smart revision intervals</p>
+          </div>
+          <div class="text-center sm:text-left">
+            <p class="font-display text-2xl font-extrabold text-slate-900">100%</p>
+            <p class="mt-0.5 text-xs font-medium text-slate-500">Syllabus visibility</p>
+          </div>
+          <div class="text-center sm:text-left">
+            <p class="font-display text-2xl font-extrabold text-slate-900">0</p>
+            <p class="mt-0.5 text-xs font-medium text-slate-500">All-nighters required</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Features -->
+    <section id="features" class="border-t border-slate-100 bg-slate-50/70 py-20 sm:py-24">
+      <div class="mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
+        <div class="mx-auto max-w-2xl text-center">
+          <span class="text-xs font-bold uppercase tracking-[0.18em] text-brand-600">Everything in one flow</span>
+          <h2 class="mt-3 font-display text-3xl font-extrabold text-balance sm:text-4xl">A study system that actually adapts to you</h2>
+          <p class="mt-4 text-slate-600">Five connected tools replace the spreadsheet, the timer app, the notes app and the panic before exams.</p>
+        </div>
+
+        <div class="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+          <article class="card-lift rounded-2xl border border-slate-200 bg-white p-6">
+            <span class="grid h-11 w-11 place-items-center rounded-xl bg-indigo-100 text-indigo-600">
+              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            </span>
+            <h3 class="mt-4 font-display text-lg font-bold">Profile & daily targets</h3>
+            <p class="mt-2 text-sm leading-relaxed text-slate-600">Set how many hours you can realistically study each day. Every plan respects that cap, so your schedule stays doable instead of aspirational.</p>
+          </article>
+
+          <article class="card-lift rounded-2xl border border-slate-200 bg-white p-6">
+            <span class="grid h-11 w-11 place-items-center rounded-xl bg-emerald-100 text-emerald-600">
+              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M9 7h7M9 11h5"/></svg>
+            </span>
+            <h3 class="mt-4 font-display text-lg font-bold">Syllabus manager</h3>
+            <p class="mt-2 text-sm leading-relaxed text-slate-600">Organize every subject, topic, difficulty level and deadline. Your whole semester finally lives in one place instead of six notebooks.</p>
+          </article>
+
+          <article class="card-lift rounded-2xl border border-slate-200 bg-white p-6">
+            <span class="grid h-11 w-11 place-items-center rounded-xl bg-violet-100 text-violet-600">
+              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="4"/></svg>
+            </span>
+            <h3 class="mt-4 font-display text-lg font-bold">AI schedule generator</h3>
+            <p class="mt-2 text-sm leading-relaxed text-slate-600">Difficulty and exam urgency are weighted together, then work is spread across the days you have left. Missed a day? One click redistributes it.</p>
+          </article>
+
+          <article class="card-lift rounded-2xl border border-slate-200 bg-white p-6">
+            <span class="grid h-11 w-11 place-items-center rounded-xl bg-amber-100 text-amber-600">
+              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2.5M9 2h6"/></svg>
+            </span>
+            <h3 class="mt-4 font-display text-lg font-bold">Pomodoro focus timer</h3>
+            <p class="mt-2 text-sm leading-relaxed text-slate-600">A 25/5 timer tied to a real syllabus topic. Completed sessions are logged automatically and move your topic progress forward.</p>
+          </article>
+
+          <article class="card-lift rounded-2xl border border-slate-200 bg-white p-6">
+            <span class="grid h-11 w-11 place-items-center rounded-xl bg-rose-100 text-rose-600">
+              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/></svg>
+            </span>
+            <h3 class="mt-4 font-display text-lg font-bold">Spaced repetition</h3>
+            <p class="mt-2 text-sm leading-relaxed text-slate-600">Completing a topic schedules revisions after 1, 3 and 7 days. The queue tells you exactly what to revisit today, before it fades.</p>
+          </article>
+
+          <article class="card-lift rounded-2xl border border-slate-200 bg-white p-6">
+            <span class="grid h-11 w-11 place-items-center rounded-xl bg-sky-100 text-sky-600">
+              <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><rect x="7" y="12" width="3" height="6" rx="1"/><rect x="12" y="8" width="3" height="10" rx="1"/><rect x="17" y="5" width="3" height="13" rx="1"/></svg>
+            </span>
+            <h3 class="mt-4 font-display text-lg font-bold">Analytics dashboard</h3>
+            <p class="mt-2 text-sm leading-relaxed text-slate-600">Exam countdowns, completion percentage, weekly focus hours and hours per subject — the four numbers that actually tell you where you stand.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- How it works -->
+    <section id="how-it-works" class="py-20 sm:py-24">
+      <div class="mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
+        <div class="grid items-center gap-14 lg:grid-cols-2">
+          <div>
+            <span class="text-xs font-bold uppercase tracking-[0.18em] text-brand-600">How it works</span>
+            <h2 class="mt-3 font-display text-3xl font-extrabold text-balance sm:text-4xl">From syllabus chaos to a clear next step in three moves</h2>
+            <p class="mt-4 max-w-lg text-slate-600">No prompt engineering. No setup marathon. Add what you need to learn, and StudyFlow AI does the sequencing.</p>
+
+            <ol class="mt-9 space-y-7">
+              <li class="flex gap-4">
+                <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl gradient-brand font-display text-sm font-extrabold text-white">01</span>
+                <div>
+                  <h3 class="font-display text-base font-bold">Add subjects and topics</h3>
+                  <p class="mt-1 text-sm leading-relaxed text-slate-600">Exam date, target grade, topic hours and difficulty. Your syllabus becomes structured data.</p>
+                </div>
+              </li>
+              <li class="flex gap-4">
+                <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-slate-900 font-display text-sm font-extrabold text-white">02</span>
+                <div>
+                  <h3 class="font-display text-base font-bold">Generate your plan</h3>
+                  <p class="mt-1 text-sm leading-relaxed text-slate-600">Hard topics and close exams rise to the top, then everything is packed into your daily hour cap.</p>
+                </div>
+              </li>
+              <li class="flex gap-4">
+                <span class="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-emerald-500 font-display text-sm font-extrabold text-white">03</span>
+                <div>
+                  <h3 class="font-display text-base font-bold">Focus, log, revise</h3>
+                  <p class="mt-1 text-sm leading-relaxed text-slate-600">Run a Pomodoro, tick off blocks, and let the revision queue bring topics back at 1, 3 and 7 days.</p>
+                </div>
+              </li>
+            </ol>
+          </div>
+
+          <div class="relative">
+            <div class="absolute -inset-6 rounded-[2rem] bg-gradient-to-br from-indigo-100 via-violet-50 to-sky-100 blur-2xl"></div>
+            <div class="relative rounded-2xl border border-slate-200 bg-white p-5 shadow-soft sm:p-7">
+              <div class="flex items-center justify-between">
+                <div class="flex items-center gap-2.5">
+                  <span class="grid h-8 w-8 place-items-center rounded-lg bg-indigo-50 text-indigo-600">
+                    <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M18.4 5.6l-2.1 2.1M7.7 16.3l-2.1 2.1"/><circle cx="12" cy="12" r="4"/></svg>
+                  </span>
+                  <div>
+                    <p class="text-xs font-bold text-slate-800">Generated plan</p>
+                    <p class="text-[10px] text-slate-400">Weights: difficulty × exam urgency</p>
+                  </div>
+                </div>
+                <span class="rounded-full bg-emerald-50 px-2.5 py-1 text-[10px] font-bold text-emerald-600">Balanced</span>
+              </div>
+
+              <div class="mt-5 space-y-4">
+                <div class="rounded-xl border border-indigo-100 bg-indigo-50/50 p-3.5">
+                  <div class="flex items-center justify-between">
+                    <p class="text-xs font-bold text-slate-800">Today · Monday</p>
+                    <span class="text-[10px] font-semibold text-indigo-600">3h 10m / 4h cap</span>
+                  </div>
+                  <div class="mt-2.5 space-y-2">
+                    <div class="flex items-center gap-2 rounded-lg bg-white px-2.5 py-2 shadow-sm">
+                      <span class="h-2 w-2 rounded-full bg-indigo-500"></span>
+                      <p class="flex-1 truncate text-[11px] font-semibold text-slate-700">Trees & BST</p>
+                      <span class="rounded bg-rose-50 px-1.5 py-0.5 text-[9px] font-bold text-rose-600">Hard</span>
+                      <span class="text-[10px] font-bold text-slate-500">50m</span>
+                    </div>
+                    <div class="flex items-center gap-2 rounded-lg bg-white px-2.5 py-2 shadow-sm">
+                      <span class="h-2 w-2 rounded-full bg-amber-500"></span>
+                      <p class="flex-1 truncate text-[11px] font-semibold text-slate-700">Process Scheduling</p>
+                      <span class="rounded bg-blue-50 px-1.5 py-0.5 text-[9px] font-bold text-blue-600">Medium</span>
+                      <span class="text-[10px] font-bold text-slate-500">45m</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="rounded-xl border border-slate-100 p-3.5">
+                  <div class="flex items-center justify-between">
+                    <p class="text-xs font-bold text-slate-800">Tomorrow · Tuesday</p>
+                    <span class="text-[10px] font-semibold text-slate-400">2h 40m planned</span>
+                  </div>
+                  <div class="mt-2.5 space-y-2">
+                    <div class="flex items-center gap-2 rounded-lg bg-slate-50 px-2.5 py-2">
+                      <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+                      <p class="flex-1 truncate text-[11px] font-semibold text-slate-700">SQL Joins & Subqueries</p>
+                      <span class="text-[10px] font-bold text-slate-500">40m</span>
+                    </div>
+                    <div class="flex items-center gap-2 rounded-lg bg-slate-50 px-2.5 py-2">
+                      <span class="h-2 w-2 rounded-full bg-rose-500"></span>
+                      <p class="flex-1 truncate text-[11px] font-semibold text-slate-700">Web Vulnerabilities</p>
+                      <span class="text-[10px] font-bold text-slate-500">60m</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div class="flex items-center gap-2 rounded-xl bg-slate-900 p-3 text-white">
+                  <span class="grid h-7 w-7 place-items-center rounded-lg bg-white/10">
+                    <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+                  </span>
+                  <p class="flex-1 text-[11px] font-medium text-slate-300">Two tasks were overdue</p>
+                  <span class="rounded-lg bg-white px-2 py-1 text-[10px] font-bold text-slate-900">Reschedule</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Focus timer spotlight -->
+    <section id="focus" class="border-y border-slate-100 bg-slate-950 py-20 text-white sm:py-24">
+      <div class="mx-auto grid max-w-7xl items-center gap-14 px-5 sm:px-6 lg:grid-cols-2 lg:px-8">
+        <div class="order-2 lg:order-1">
+          <div class="relative mx-auto max-w-sm rounded-2xl border border-white/10 bg-white/[0.04] p-7 backdrop-blur">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-bold uppercase tracking-[0.2em] text-slate-400">Focus session</span>
+              <span class="flex items-center gap-1.5 text-[10px] font-semibold text-emerald-400"><span class="h-1.5 w-1.5 rounded-full bg-emerald-400"></span> Live</span>
+            </div>
+            <div class="relative mx-auto mt-5 grid h-52 w-52 place-items-center">
+              <svg class="h-52 w-52 -rotate-90" viewBox="0 0 200 200">
+                <circle cx="100" cy="100" r="88" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="10"/>
+                <circle cx="100" cy="100" r="88" fill="none" stroke="url(#heroTimerGrad)" stroke-width="10" stroke-linecap="round" stroke-dasharray="552.9" stroke-dashoffset="128"/>
+                <defs>
+                  <linearGradient id="heroTimerGrad" x1="0" y1="0" x2="1" y2="1">
+                    <stop offset="0%" stop-color="#818cf8"/>
+                    <stop offset="100%" stop-color="#22d3ee"/>
+                  </linearGradient>
+                </defs>
+              </svg>
+              <div class="absolute text-center">
+                <p class="font-display text-5xl font-extrabold tracking-tight">24:36</p>
+                <p class="mt-1 text-[10px] font-semibold uppercase tracking-wider text-slate-400">Focus · 25 min</p>
+              </div>
+            </div>
+            <div class="mt-5 rounded-xl bg-white/[0.05] p-3">
+              <p class="text-[9px] font-semibold uppercase tracking-wider text-slate-500">Studying</p>
+              <p class="mt-0.5 text-sm font-semibold">Trees & Binary Search Trees</p>
+              <p class="text-[10px] text-slate-400">Data Structures · Hard · 42% complete</p>
+            </div>
+            <div class="mt-4 flex gap-2">
+              <button class="btn btn-primary flex-1" type="button" disabled>Pause</button>
+              <button class="btn flex-none border border-white/15 bg-white/5 text-white" type="button" disabled>Reset</button>
+            </div>
+            <p class="mt-3 text-center text-[10px] text-slate-500">Completed sessions log automatically.</p>
+          </div>
+        </div>
+        <div class="order-1 lg:order-2">
+          <span class="text-xs font-bold uppercase tracking-[0.18em] text-indigo-400">Deep work, measured</span>
+          <h2 class="mt-3 font-display text-3xl font-extrabold text-balance sm:text-4xl">Every focused minute counts toward something real</h2>
+          <p class="mt-4 max-w-lg leading-relaxed text-slate-400">The Pomodoro timer isn't a standalone gadget. Each completed session is attached to a syllabus topic, added to your weekly analytics and reflected in topic progress.</p>
+          <ul class="mt-8 space-y-4">
+            <li class="flex items-start gap-3">
+              <span class="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-emerald-500/15 text-emerald-400"><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+              <div><p class="text-sm font-semibold">25-minute focus / 5-minute break</p><p class="text-sm text-slate-500">A rhythm backed by attention research, not guesswork.</p></div>
+            </li>
+            <li class="flex items-start gap-3">
+              <span class="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-emerald-500/15 text-emerald-400"><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+              <div><p class="text-sm font-semibold">Linked to a real topic</p><p class="text-sm text-slate-500">No vague "study time" — you always know what moved forward.</p></div>
+            </li>
+            <li class="flex items-start gap-3">
+              <span class="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-emerald-500/15 text-emerald-400"><svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+              <div><p class="text-sm font-semibold">Auto-logged, never manual</p><p class="text-sm text-slate-500">Session history feeds your charts and keeps your streak honest.</p></div>
+            </li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Revision spotlight -->
+    <section id="revision" class="py-20 sm:py-24">
+      <div class="mx-auto grid max-w-7xl items-center gap-14 px-5 sm:px-6 lg:grid-cols-2 lg:px-8">
+        <div>
+          <span class="text-xs font-bold uppercase tracking-[0.18em] text-brand-600">Spaced repetition</span>
+          <h2 class="mt-3 font-display text-3xl font-extrabold text-balance sm:text-4xl">Revise at the moment it matters most</h2>
+          <p class="mt-4 max-w-lg leading-relaxed text-slate-600">Finishing a topic isn't the end of learning. StudyFlow AI quietly schedules three revision checkpoints and surfaces them in a due-today queue, so recall compounds instead of evaporating.</p>
+          <div class="mt-7 grid grid-cols-3 gap-3">
+            <div class="rounded-xl border border-slate-200 bg-white p-3.5 text-center">
+              <p class="font-display text-xl font-extrabold text-brand-600">1 day</p>
+              <p class="mt-0.5 text-[11px] font-medium text-slate-500">First recall</p>
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-white p-3.5 text-center">
+              <p class="font-display text-xl font-extrabold text-violet-600">3 days</p>
+              <p class="mt-0.5 text-[11px] font-medium text-slate-500">Strengthen</p>
+            </div>
+            <div class="rounded-xl border border-slate-200 bg-white p-3.5 text-center">
+              <p class="font-display text-xl font-extrabold text-sky-600">7 days</p>
+              <p class="mt-0.5 text-[11px] font-medium text-slate-500">Long-term</p>
+            </div>
+          </div>
+        </div>
+
+        <div class="rounded-2xl border border-slate-200 bg-white p-5 shadow-soft sm:p-6">
+          <div class="flex items-center justify-between">
+            <div>
+              <p class="font-display text-base font-bold">Due for revision</p>
+              <p class="text-xs text-slate-400">Monday, 7 December</p>
+            </div>
+            <span class="rounded-full bg-rose-50 px-2.5 py-1 text-[10px] font-bold text-rose-600">2 due</span>
+          </div>
+          <div class="mt-4 space-y-2.5">
+            <div class="flex items-center gap-3 rounded-xl border border-rose-100 bg-rose-50/40 p-3">
+              <span class="grid h-9 w-9 place-items-center rounded-lg bg-white text-rose-500 shadow-sm">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+              </span>
+              <div class="min-w-0 flex-1">
+                <p class="truncate text-xs font-bold text-slate-800">Normalization</p>
+                <p class="text-[10px] text-slate-500">DBMS · 3-day revision</p>
+              </div>
+              <button class="rounded-lg bg-slate-900 px-2.5 py-1.5 text-[10px] font-bold text-white" type="button" disabled>Mark revised</button>
+            </div>
+            <div class="flex items-center gap-3 rounded-xl border border-slate-100 p-3">
+              <span class="grid h-9 w-9 place-items-center rounded-lg bg-slate-100 text-slate-500">
+                <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/></svg>
+              </span>
+              <div class="min-w-0 flex-1">
+                <p class="truncate text-xs font-bold text-slate-800">ER Modeling</p>
+                <p class="text-[10px] text-slate-500">DBMS · 1-day revision</p>
+              </div>
+              <button class="rounded-lg border border-slate-200 px-2.5 py-1.5 text-[10px] font-bold text-slate-600" type="button" disabled>Mark revised</button>
+            </div>
+          </div>
+
+          <div class="mt-5 border-t border-slate-100 pt-4">
+            <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Upcoming</p>
+            <div class="mt-2 flex items-center gap-3 rounded-lg px-1 py-2">
+              <span class="h-2 w-2 rounded-full bg-indigo-500"></span>
+              <p class="flex-1 text-xs font-medium text-slate-600">Arrays & Linked Lists</p>
+              <span class="text-[10px] font-semibold text-slate-400">in 3 days</span>
+            </div>
+            <div class="flex items-center gap-3 rounded-lg px-1 py-2">
+              <span class="h-2 w-2 rounded-full bg-rose-500"></span>
+              <p class="flex-1 text-xs font-medium text-slate-600">CIA Triad & Threat Models</p>
+              <span class="text-[10px] font-semibold text-slate-400">in 5 days</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- CTA -->
+    <section class="px-5 pb-20 sm:px-6 sm:pb-24 lg:px-8">
+      <div class="relative mx-auto max-w-7xl overflow-hidden rounded-3xl gradient-brand px-6 py-14 text-center text-white sm:px-12 sm:py-16">
+        <div class="pointer-events-none absolute -left-16 -top-16 h-64 w-64 rounded-full bg-white/10 blur-2xl"></div>
+        <div class="pointer-events-none absolute -bottom-24 -right-10 h-72 w-72 rounded-full bg-sky-300/20 blur-3xl"></div>
+        <div class="relative">
+          <p class="text-xs font-bold uppercase tracking-[0.2em] text-indigo-200">Your next exam is already on the calendar</p>
+          <h2 class="mx-auto mt-3 max-w-2xl font-display text-3xl font-extrabold text-balance sm:text-4xl">Walk in prepared, not panicked.</h2>
+          <p class="mx-auto mt-4 max-w-xl text-sm leading-relaxed text-indigo-100 sm:text-base">Create a free account and turn your syllabus into a plan you can actually follow. The demo account is ready if you just want to look around.</p>
+          <div class="mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+            <a href="{{ url_for('main.register_page') }}" class="btn bg-white text-brand-700 hover:bg-indigo-50 btn-lg">Start planning free</a>
+            <a href="{{ url_for('main.login_page') }}" class="btn border border-white/30 bg-white/10 text-white hover:bg-white/20 btn-lg">Try the demo</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="border-t border-slate-200 bg-slate-50/60">
+    <div class="mx-auto flex max-w-7xl flex-col gap-6 px-5 py-10 sm:px-6 md:flex-row md:items-center md:justify-between lg:px-8">
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="grid h-7 w-7 place-items-center rounded-lg gradient-brand text-white">
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 14c3 3 13 3 16-3s-5-7-8-3-5 0-8-3"/></svg>
+          </span>
+          <span class="font-display text-sm font-extrabold">StudyFlow AI</span>
+        </div>
+        <p class="mt-2 max-w-xs text-xs leading-relaxed text-slate-500">Plan smarter, focus deeper, remember longer. Built for students who are tired of cramming.</p>
+      </div>
+      <div class="flex flex-wrap gap-x-8 gap-y-2 text-xs font-medium text-slate-500">
+        <a href="#features" class="hover:text-brand-600">Features</a>
+        <a href="#how-it-works" class="hover:text-brand-600">How it works</a>
+        <a href="{{ url_for('main.login_page') }}" class="hover:text-brand-600">Log in</a>
+        <a href="{{ url_for('main.register_page') }}" class="hover:text-brand-600">Create account</a>
+      </div>
+      <p class="text-xs text-slate-400">© 2026 StudyFlow AI. Made for learners.</p>
+    </div>
+  </footer>
+
+  <div id="toastContainer" aria-live="polite" aria-atomic="true"></div>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
